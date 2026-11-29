@@ -266,10 +266,11 @@ Vrst_float64 Vrst_router::uturn_seconds(Vrst_uint32 v, Vrst_uint32 seg, Vrst_tra
                                         const Vrst_search_rules& rules) const {
   if (mode != Vrst_travel_mode::Car) return 0;  // a walker or cyclist turns anywhere
   const Vrst_float64 never = std::numeric_limits<Vrst_float64>::infinity();
-  if (junction_size(v, kModeCar) == 2) return never;  // a plain road node, no intersection
+  const Vrst_size roads = junction_size(v, kModeCar);
+  if (roads == 2) return never;  // a plain road node, no intersection
+  if (rules.driving && roads >= 3) return never;  // driving: back only round a roundabout
   const Vrst_road_type type = road_type(seg);
   if (type == Vrst_road_type::Highway) return never;
-  if (rules.uturn_vertex == v) return 0;
   if (rules.strategy == Vrst_reroute_strategy::NoUTurn || type == Vrst_road_type::Town) return kUTurnTown_s;
   return kUTurnRural_s;
 }
@@ -365,9 +366,16 @@ Vrst_route Vrst_router::route_moving(const Vrst_motion& m, Vrst_latlon to, Vrst_
   const Vrst_reroute_plan plan = decide(at.situation);
   Vrst_search_rules rules;
   rules.strategy = plan.strategy;
-  if (plan.strategy != Vrst_reroute_strategy::Any) rules.heading_deg = m.heading_deg;
-  if (plan.uturn_event) rules.uturn_vertex = at.event_vertex[*plan.uturn_event];
+  if (plan.strategy != Vrst_reroute_strategy::Any) {
+    rules.heading_deg = m.heading_deg;
+    rules.driving = true;
+  }
   Vrst_route r = search(m.pos, to, mode, {}, rules).route;
+  if (!r.found && rules.driving) {  // no way without a U-turn: the last resort
+    rules.driving = false;
+    rules.strategy = Vrst_reroute_strategy::NoUTurn;
+    r = search(m.pos, to, mode, {}, rules).route;
+  }
   r.situation = at.situation;
   r.strategy = plan.strategy;
   return r;
@@ -398,7 +406,8 @@ Vrst_router::Vrst_situation_at Vrst_router::situation_at(const Vrst_motion& m, V
   Vrst_uint32 seg = s->seg;
   bool reversed = !s->heading_fwd.value_or(true);
   Vrst_float64 ahead = reversed ? s->from_a : s->length - s->from_a;
-  const Vrst_search_rules plain;
+  Vrst_search_rules driving;
+  driving.driving = true;
   while (ahead < kAhead_m && sit.ahead.size() < kMaxEvents) {
     const Vrst_seg_vertices sv = e.vertices()[seg];
     const Vrst_uint32 v = reversed ? sv.a : sv.b;
@@ -422,7 +431,7 @@ Vrst_router::Vrst_situation_at Vrst_router::situation_at(const Vrst_motion& m, V
         event(Vrst_road_event_kind::Roundabout, true);
         break;  // where the car leaves the roundabout is its choice
       }
-      const bool uturn_ok = std::isfinite(uturn_seconds(v, seg, mode, plain));
+      const bool uturn_ok = std::isfinite(uturn_seconds(v, seg, mode, driving));
       if (!link_class(cls) && other_is([&](Vrst_uint32 o) { return link_class(static_cast<RoadClass>(attr[o].road_class)); })) {
         event(Vrst_road_event_kind::Interchange, uturn_ok);
       } else {

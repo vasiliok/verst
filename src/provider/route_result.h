@@ -45,7 +45,7 @@ enum class Vrst_road_event_kind : Vrst_uint8 {
 struct Vrst_road_event {
   Vrst_road_event_kind kind = Vrst_road_event_kind::Intersection;  ///< What it is.
   Vrst_float64 ahead_m = 0;  ///< Distance along the road from the car.
-  bool uturn_ok = false;     ///< The car may turn back there (a roundabout always).
+  bool uturn_ok = false;     ///< A driving car may turn back there: round a roundabout, or at a dead end.
   Vrst_latlon pos;           ///< Where it is.
 };
 
@@ -61,8 +61,8 @@ struct Vrst_road_situation {
 /// How a route from a moving car may turn back, chosen from the situation (decide()).
 enum class Vrst_reroute_strategy : Vrst_uint8 {
   Any,         ///< Not moving: from the nearest road in either direction.
-  Forward,     ///< Fast on a highway: on in the direction of travel to the next exit.
-  UTurnAhead,  ///< Turn back at the roundabout or intersection ahead.
+  Forward,     ///< On in the direction of travel until a way back without a U-turn.
+  RoundaboutAhead,  ///< Turn back by going round the roundabout ahead.
   NoUTurn,     ///< In town: round the blocks, a U-turn only when nothing else works.
 };
 

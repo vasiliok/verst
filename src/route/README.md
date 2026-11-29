@@ -12,7 +12,7 @@ rules, read from the car's situation only (no user action).
 |---|---|
 | `router.{h,cpp}` | `route()`, `route_pair()`, `road_at()`, `route_moving()`, `situation()` |
 | `route_tracker.{h,cpp}` | `update(fix, accuracy, t, course)`: distance to the route, metres left, wrong way, off route |
-| `reroute_rules.{h,cpp}` | `decide(situation)`: Forward, UTurnAhead, NoUTurn or Any |
+| `reroute_rules.{h,cpp}` | `decide(situation)`: Forward, RoundaboutAhead, NoUTurn or Any |
 
 How it works:
 - **Snap**: the start and the destination snap to the nearest segment of the mode's
@@ -52,10 +52,13 @@ Reroute rules (`decide()`, in order):
    driver has not found a way to turn and is not about to stop). At 50 km/h or less on
    a highway this rule is off.
 2. Town, whatever the speed: NoUTurn - round the blocks, every U-turn 1800 s.
-3. A roundabout or an intersection ahead where turning back is allowed: UTurnAhead
-   there (free U-turn at that vertex); a roundabout wins over a nearer intersection by
-   up to 500 m.
+3. A roundabout ahead: RoundaboutAhead - turn back by going round it.
 4. Anything else while moving: Forward. Not moving (under 5 km/h) or no heading: Any.
+
+While driving (any rule but Any) a route never turns back at an intersection: the
+car goes on, turns into a road, or goes round a roundabout; a U-turn only at a dead
+end, where it must. Only when no such route exists does `route_moving()` lay one with a
+U-turn (1800 s each) as the last resort.
 
 `route_moving()` starts only in the direction of travel (unless Any) and returns the
 situation, the strategy and the number of U-turns with the route.
@@ -75,7 +78,7 @@ Rerouting (`Vrst_route_tracker`, client types only):
   way back stays), at most every 10 s, and does not move the camera. Log: `route_check`
   (off_route, wrong_way) and `route` with `reroute`, `strategy`, `road_type`, `road`,
   `kmh`, `heading`, `uturns` and `ahead` ("X120 R600 E900!", ! = no U-turn there). The
-  stats box shows the situation once a second: `RURAL 70 km/h X503 X1155 -> uturn`.
+  stats box shows the situation once a second: `RURAL 70 km/h X503 R1155 -> roundabout`.
 
 `router.cpp` is always built with `-O2`, also in Debug.
 

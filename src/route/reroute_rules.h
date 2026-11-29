@@ -8,9 +8,11 @@
 ///    apply.
 /// 2. Town -> NoUTurn, whatever the speed: round the blocks, a U-turn only when nothing
 ///    else works.
-/// 3. A roundabout or an intersection ahead where the car may turn back -> UTurnAhead
-///    there; a roundabout wins over a nearer intersection by up to kRoundaboutPrefer_m.
+/// 3. A roundabout ahead -> RoundaboutAhead: turn back by going round it.
 /// 4. Anything else while moving -> Forward; not moving -> Any.
+/// While driving a route never turns back at an intersection, whatever the rule: only
+/// round a roundabout, or at a dead end where the car must (Vrst_router::route_moving()).
+/// Every intersection has to be passed or turned into.
 /// Client types only, so front ends can show the names.
 #pragma once
 
@@ -20,32 +22,30 @@
 
 namespace nav {
 
-/// The chosen strategy and, for UTurnAhead, the event where the car turns back.
+/// The chosen strategy and, for RoundaboutAhead, the roundabout.
 struct Vrst_reroute_plan {
   Vrst_reroute_strategy strategy = Vrst_reroute_strategy::Any;  ///< How the route may turn back.
-  std::optional<Vrst_size> uturn_event;  ///< Index into Vrst_road_situation::ahead (UTurnAhead only).
+  std::optional<Vrst_size> uturn_event;  ///< Index into Vrst_road_situation::ahead (RoundaboutAhead only).
 };
 
 /// Above this speed on a highway the car keeps going (rule 1), km/h.
 inline constexpr Vrst_float64 kHighwayFastKmh = 50;
 /// Below this speed the car is not moving: the heading means nothing, km/h.
 inline constexpr Vrst_float64 kMovingKmh = 5;
-/// A roundabout ahead wins over a nearer intersection by up to this much, metres.
-inline constexpr Vrst_float64 kRoundaboutPrefer_m = 500;
 
 /// Applies the rules of the file comment.
 /// @param s Situation of the car.
-/// @return Strategy, and the event to turn back at for UTurnAhead.
+/// @return Strategy, and the roundabout for RoundaboutAhead.
 Vrst_reroute_plan decide(const Vrst_road_situation& s);
 
 /// Name of a strategy, for the log and the debug box.
 /// @param s Strategy.
-/// @return "any", "forward", "uturn_ahead" or "no_uturn".
+/// @return "any", "forward", "roundabout" or "no_uturn".
 constexpr const char* strategy_name(Vrst_reroute_strategy s) {
   switch (s) {
     case Vrst_reroute_strategy::Any: return "any";
     case Vrst_reroute_strategy::Forward: return "forward";
-    case Vrst_reroute_strategy::UTurnAhead: return "uturn_ahead";
+    case Vrst_reroute_strategy::RoundaboutAhead: return "roundabout";
     case Vrst_reroute_strategy::NoUTurn: return "no_uturn";
   }
   return "?";

@@ -184,7 +184,8 @@ Motion follows the clock, not frames: a slow phone shows fewer frames of the sam
   (`navroute <map> <lat> <lon> <lat> <lon> car gpx=tracks/x.gpx speed=70`); join two
   (A->B, then B->A) for a car that turns round: `tracks/d965-wrong-way.gpx` with
   `--share "47.87567,4.56757" --speed 2` gives `route_check wrong_way` and a reroute
-  that turns back at the next intersection. `navroute ... heading=<deg> speed=<kmh>`
+  that goes on and comes back without a U-turn (round side roads or a roundabout;
+  `uturns` 0 in every `route` record while driving). `navroute ... heading=<deg> speed=<kmh>`
   prints the situation and the rule for one point (desktop data check).
 
 ## 6. Bug / performance loop (summary)

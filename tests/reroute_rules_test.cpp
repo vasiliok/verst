@@ -41,7 +41,7 @@ TEST(RerouteRules, FastHighwayGoesOn) {
 /// Slow on a highway: rule 1 is off, a roundabout ahead is used.
 TEST(RerouteRules, SlowHighwayUsesRoundabout) {
   const Vrst_reroute_plan p = decide(on(Vrst_road_type::Highway, 40, {at(Vrst_road_event_kind::Roundabout, 300)}));
-  EXPECT_EQ(p.strategy, Vrst_reroute_strategy::UTurnAhead);
+  EXPECT_EQ(p.strategy, Vrst_reroute_strategy::RoundaboutAhead);
   EXPECT_EQ(p.uturn_event, 0u);
 }
 
@@ -52,25 +52,22 @@ TEST(RerouteRules, TownNeverUTurns) {
               Vrst_reroute_strategy::NoUTurn);
 }
 
-/// Rural: turn back at the first intersection that allows it.
-TEST(RerouteRules, RuralTurnsAtIntersection) {
+/// Rural: an intersection is never a place to turn back; on in the direction of travel.
+TEST(RerouteRules, RuralNoUTurnAtIntersection) {
   const Vrst_reroute_plan p = decide(on(Vrst_road_type::Rural, 80,
                                         {at(Vrst_road_event_kind::Intersection, 200, false),
-                                         at(Vrst_road_event_kind::Intersection, 900)}));
-  EXPECT_EQ(p.strategy, Vrst_reroute_strategy::UTurnAhead);
-  EXPECT_EQ(p.uturn_event, 1u);
+                                         at(Vrst_road_event_kind::Intersection, 900, false)}));
+  EXPECT_EQ(p.strategy, Vrst_reroute_strategy::Forward);
+  EXPECT_FALSE(p.uturn_event);
 }
 
-/// Rural: a roundabout a little farther wins over an intersection; a far one does not.
-TEST(RerouteRules, RoundaboutPreferred) {
-  EXPECT_EQ(decide(on(Vrst_road_type::Rural, 80,
-                      {at(Vrst_road_event_kind::Intersection, 300), at(Vrst_road_event_kind::Roundabout, 700)}))
-                .uturn_event,
-            1u);
-  EXPECT_EQ(decide(on(Vrst_road_type::Rural, 80,
-                      {at(Vrst_road_event_kind::Intersection, 300), at(Vrst_road_event_kind::Roundabout, 2000)}))
-                .uturn_event,
-            0u);
+/// Rural: a roundabout ahead is the way back, however far behind the intersections.
+TEST(RerouteRules, RuralRoundabout) {
+  const Vrst_reroute_plan p = decide(on(Vrst_road_type::Rural, 80,
+                                        {at(Vrst_road_event_kind::Intersection, 300, false),
+                                         at(Vrst_road_event_kind::Roundabout, 2000)}));
+  EXPECT_EQ(p.strategy, Vrst_reroute_strategy::RoundaboutAhead);
+  EXPECT_EQ(p.uturn_event, 1u);
 }
 
 /// Rural with nowhere to turn ahead: on; not moving: any.

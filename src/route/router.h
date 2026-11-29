@@ -15,8 +15,8 @@
 /// leaves a vertex: leaving on the same segment backwards is a U-turn, priced by
 /// uturn_seconds() (never on a motorway or trunk or where no road meets, 60 s at an
 /// intersection outside town, 1800 s in town; free for bikes and walkers). A route from
-/// a moving car (route_moving()) starts on the road and in the direction it is moving,
-/// and its U-turns follow the strategy decide() picks from the car's situation().
+/// a moving car (route_moving()) starts on the road and in the direction it is moving and
+/// never turns back at an intersection: only round a roundabout, or at a dead end.
 /// Const; the per-mode main network is computed once under a std::once_flag, so routes
 /// may be computed on any thread.
 #pragma once
@@ -61,8 +61,10 @@ class Vrst_router {
   Vrst_route_pair route_pair(Vrst_latlon from, Vrst_latlon to, Vrst_travel_mode mode) const;
 
   /// Route from a moving car: its situation() is built, decide() picks the strategy, and
-  /// the route starts on the car's road in its direction of travel (unless the strategy
-  /// is Any) with U-turns priced by the strategy. Bikes and walkers get route().
+  /// (unless the strategy is Any) the route starts on the car's road in its direction of
+  /// travel and never turns back at an intersection - only round a roundabout or at a
+  /// dead end. When no such route exists, one with a U-turn (1800 s each) is the last
+  /// resort. Bikes and walkers get route().
   /// @param m Position, heading and speed.
   /// @param to Destination.
   /// @param mode Who travels.
@@ -118,10 +120,10 @@ class Vrst_router {
   struct Vrst_search_rules {
     std::optional<Vrst_float64> heading_deg;  ///< Start only in this direction (cars).
     Vrst_reroute_strategy strategy = Vrst_reroute_strategy::Any;  ///< Sets the U-turn costs.
-    std::optional<Vrst_uint32> uturn_vertex;  ///< UTurnAhead: the vertex where turning back is free.
+    bool driving = false;  ///< A moving car: no U-turn at an intersection (round a roundabout, or at a dead end).
   };
 
-  /// A situation and the graph vertices of its events (for the UTurnAhead vertex).
+  /// A situation and the graph vertices of its events.
   struct Vrst_situation_at {
     Vrst_road_situation situation;        ///< The situation.
     std::vector<Vrst_uint32> event_vertex;  ///< Vertex of each event of situation.ahead.
@@ -154,7 +156,7 @@ class Vrst_router {
   /// @param v Vertex.
   /// @param seg Segment the car arrived on (and would leave on backwards).
   /// @param mode Who travels.
-  /// @param rules Strategy and the free U-turn vertex.
+  /// @param rules Strategy and whether the car is driving.
   /// @return Seconds; infinity where a U-turn is not allowed.
   Vrst_float64 uturn_seconds(Vrst_uint32 v, Vrst_uint32 seg, Vrst_travel_mode mode, const Vrst_search_rules& rules) const;
 

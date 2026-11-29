@@ -122,7 +122,7 @@ static void add_situation(Vrst_log_record& rec, const Vrst_route& r) {
 /// @return Text.
 static NSString* situation_line(const Vrst_road_situation& s) {
   if (!s.found) return @"ROAD none near";
-  static NSString* const kRule[] = {@"any", @"forward", @"uturn", @"no uturn"};  // by Vrst_reroute_strategy
+  static NSString* const kRule[] = {@"any", @"forward", @"roundabout", @"no uturn"};  // by Vrst_reroute_strategy
   NSMutableString* line =
       [NSMutableString stringWithFormat:@"%@ %.0f km/h", @(road_type_name(s.type)).uppercaseString, s.motion.speed_kmh];
   for (Vrst_size i = 0; i < s.ahead.size() && i < 2; ++i)
